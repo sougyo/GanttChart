@@ -585,6 +585,10 @@ const I18N = {
     autoSaveChooseTargetHelp: 'Use an existing file only if it was exported from this chart, or create a new file in a folder.',
     autoSaveExistingTarget: 'Use Existing File',
     autoSaveNewTarget: 'Create New File',
+    autoSaveFileName: 'File name',
+    autoSaveFileNameHelp: 'The .json extension will be added automatically if omitted.',
+    autoSaveInvalidFileName: 'Enter a valid file name without / \\ : * ? " < > or |.',
+    autoSaveFileExists: 'A file with that name already exists. Choose a different name.',
     autoSavePermissionDenied: 'Write permission was not granted. Auto save remains disabled.',
     autoSaveWriteFailed: 'Failed to create or write the auto-save file.',
     tags: 'Tags',
@@ -689,6 +693,10 @@ const I18N = {
     autoSaveChooseTargetHelp: '\u65E2\u5B58\u30D5\u30A1\u30A4\u30EB\u306F\u3053\u306E\u30C1\u30E3\u30FC\u30C8\u304B\u3089\u51FA\u529B\u3057\u305F\u3082\u306E\u3060\u3051\u4F7F\u7528\u3067\u304D\u307E\u3059\u3002\u307E\u305F\u306F\u3001\u30D5\u30A9\u30EB\u30C0\u30FC\u3092\u9078\u3093\u3067\u65B0\u898F\u30D5\u30A1\u30A4\u30EB\u3092\u4F5C\u6210\u3057\u307E\u3059\u3002',
     autoSaveExistingTarget: '\u65E2\u5B58\u30D5\u30A1\u30A4\u30EB\u3092\u4F7F\u7528',
     autoSaveNewTarget: '\u65B0\u898F\u30D5\u30A1\u30A4\u30EB\u3092\u4F5C\u6210',
+    autoSaveFileName: '\u30D5\u30A1\u30A4\u30EB\u540D',
+    autoSaveFileNameHelp: '\u62E1\u5F35\u5B50 .json \u3092\u7701\u7565\u3057\u305F\u5834\u5408\u306F\u81EA\u52D5\u3067\u8FFD\u52A0\u3057\u307E\u3059\u3002',
+    autoSaveInvalidFileName: '\u30D5\u30A1\u30A4\u30EB\u540D\u3092\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044\u3002/ \\ : * ? " < > | \u306F\u4F7F\u7528\u3067\u304D\u307E\u305B\u3093\u3002',
+    autoSaveFileExists: '\u540C\u3058\u540D\u524D\u306E\u30D5\u30A1\u30A4\u30EB\u304C\u65E2\u306B\u5B58\u5728\u3057\u307E\u3059\u3002\u5225\u306E\u540D\u524D\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002',
     autoSavePermissionDenied: '\u66F8\u304D\u8FBC\u307F\u6A29\u9650\u304C\u8A31\u53EF\u3055\u308C\u306A\u304B\u3063\u305F\u305F\u3081\u3001\u81EA\u52D5\u4FDD\u5B58\u306F\u7121\u52B9\u306E\u307E\u307E\u3067\u3059\u3002',
     autoSaveWriteFailed: '\u81EA\u52D5\u4FDD\u5B58\u30D5\u30A1\u30A4\u30EB\u306E\u4F5C\u6210\u307E\u305F\u306F\u66F8\u304D\u8FBC\u307F\u306B\u5931\u6557\u3057\u307E\u3057\u305F\u3002',
     tags: '\u30BF\u30B0',
@@ -3437,9 +3445,108 @@ function chooseAutoSaveTargetMode() {
   });
 }
 
-async function createNewAutoSaveHandle() {
+function chooseNewAutoSaveFileName() {
+  return new Promise(resolve => {
+    const now = new Date();
+    const timestamp = now.getFullYear()
+      + String(now.getMonth() + 1).padStart(2, '0')
+      + String(now.getDate()).padStart(2, '0')
+      + '-'
+      + String(now.getHours()).padStart(2, '0')
+      + String(now.getMinutes()).padStart(2, '0')
+      + String(now.getSeconds()).padStart(2, '0');
+
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+
+    const h3 = document.createElement('h3');
+    h3.textContent = t('autoSaveNewTarget');
+    modal.appendChild(h3);
+
+    const field = document.createElement('div');
+    field.className = 'field';
+    const label = document.createElement('label');
+    label.textContent = t('autoSaveFileName');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = 'gantt-chart-' + timestamp + '.json';
+    input.maxLength = 240;
+    input.autocomplete = 'off';
+    const help = document.createElement('div');
+    help.style.cssText = 'font-size:0.82em;color:#777;margin-top:4px;';
+    help.textContent = t('autoSaveFileNameHelp');
+    const error = document.createElement('div');
+    error.className = 'tag-error';
+    field.appendChild(label);
+    field.appendChild(input);
+    field.appendChild(help);
+    field.appendChild(error);
+    modal.appendChild(field);
+
+    const btns = document.createElement('div');
+    btns.className = 'modal-btns';
+    let finished = false;
+    function finish(fileName) {
+      if (finished) return;
+      finished = true;
+      document.removeEventListener('keydown', onKeyDown);
+      overlay.remove();
+      resolve(fileName);
+    }
+    function submit() {
+      let fileName = input.value.trim();
+      if (!fileName || fileName === '.' || fileName === '..'
+          || /[\\/:*?"<>|\x00-\x1f]/.test(fileName) || /[. ]$/.test(fileName)) {
+        error.textContent = t('autoSaveInvalidFileName');
+        input.focus();
+        return;
+      }
+      if (!/\.json$/i.test(fileName)) fileName += '.json';
+      finish(fileName);
+    }
+    function onKeyDown(e) {
+      if (e.key === 'Escape') finish(null);
+      if (e.key === 'Enter' && e.target === input && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        submit();
+      }
+    }
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.textContent = t('cancel');
+    cancelBtn.onclick = () => finish(null);
+    const okBtn = document.createElement('button');
+    okBtn.className = 'btn-primary';
+    okBtn.textContent = t('ok');
+    okBtn.onclick = submit;
+    btns.appendChild(cancelBtn);
+    btns.appendChild(okBtn);
+    modal.appendChild(btns);
+    overlay.appendChild(modal);
+    overlay.addEventListener('mousedown', e => { if (e.target === overlay) finish(null); });
+    document.addEventListener('keydown', onKeyDown);
+    document.body.appendChild(overlay);
+    input.focus();
+    input.select();
+  });
+}
+
+async function createNewAutoSaveHandle(fileName = null) {
   if (!window.showDirectoryPicker) throw new DOMException('', 'NotSupportedError');
   const directory = await window.showDirectoryPicker({ mode: 'readwrite' });
+  if (fileName) {
+    try {
+      await directory.getFileHandle(fileName);
+      throw new DOMException('', 'InvalidModificationError');
+    } catch (e) {
+      if (e.name === 'NotFoundError') {
+        return directory.getFileHandle(fileName, { create: true });
+      }
+      throw e;
+    }
+  }
   const now = new Date();
   const timestamp = now.getFullYear()
     + String(now.getMonth() + 1).padStart(2, '0')
@@ -3489,7 +3596,9 @@ async function toggleAutoSave() {
       }
       targetStatus = await inspectAutoSaveTarget(handle, state.id);
     } else {
-      handle = await createNewAutoSaveHandle();
+      const fileName = await chooseNewAutoSaveFileName();
+      if (!fileName) return;
+      handle = await createNewAutoSaveHandle(fileName);
       targetStatus = 'empty';
     }
     const documentId = state.id;
@@ -3520,6 +3629,8 @@ async function toggleAutoSave() {
   } catch (e) {
     if (e.name === 'NotSupportedError') {
       alert(t('autoSaveNotSupported'));
+    } else if (e.name === 'InvalidModificationError') {
+      alert(t('autoSaveFileExists'));
     } else if (e.name !== 'AbortError') {
       console.error(e);
       alert(t('autoSaveWriteFailed') + '\n' + e.name + ': ' + e.message);

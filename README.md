@@ -18,7 +18,7 @@ Visit https://sougyo.github.io/GanttChart/ or open `index.html` in your browser.
 - **Font size** adjustment (A- / A+ buttons) — applies to the chart table only, not the toolbar
 - **Fit Width** button — adjusts column width so all columns fit the current screen width
 - **Export / Import** project data as JSON (filename: `YYYYMMDD-hhmmss.json`)
-- **Auto-save** — select a matching existing chart file, or choose a folder where a new uniquely named file will be created; the chart is then saved after every change (requires Chrome/Edge with File System Access API). The save dialog is never used for existing files, preventing them from being truncated before their chart ID is checked.
+- **Auto-save** — select a matching existing chart file, or choose the name and folder for a new file; the chart is then saved after every change (requires Chrome/Edge with File System Access API). The save dialog is never used for existing files, preventing them from being truncated before their chart ID is checked.
 - **Multi-language support**: English (default) and Japanese, switchable via toolbar selector
 - **Resizable sidebar**: drag the border between the task name column and the date columns to adjust width
 - **Resizable table height**: drag the bottom edge of the chart to resize vertically
