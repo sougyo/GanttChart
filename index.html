@@ -3811,6 +3811,8 @@ function renderToCanvas() {
 
   computeRowLayout();
 
+  const rangeStart = columns.length > 0 ? columns[0].start : null;
+  const rangeEnd = columns.length > 0 ? columns[columns.length - 1].end : null;
   const totalW = columns.length * colWidth + sw;
   const totalH = totalBodyHeight + hh;
 
@@ -3969,6 +3971,7 @@ function renderToCanvas() {
 
     // Items
     row.items.forEach(item => {
+      if (!rangeStart || !isItemInDateRange(item, rangeStart, rangeEnd)) return;
       if (item.type === 'task') {
         const x1 = sw + getXForDate(item.startDate, columns, colWidth);
         const x2 = sw + getXForDateEnd(item.endDate, columns, colWidth);
@@ -4068,6 +4071,13 @@ function renderToCanvas() {
   // Arrows
   if (state.arrowsVisible !== false && state.arrows && state.arrows.length > 0) {
     state.arrows.forEach(arrow => {
+      const fromRow = state.rows[arrow.from.rowIndex];
+      const toRow = state.rows[arrow.to.rowIndex];
+      const fromItem = fromRow && fromRow.items[arrow.from.itemIndex];
+      const toItem = toRow && toRow.items[arrow.to.itemIndex];
+      if (!rangeStart || !fromItem || !toItem) return;
+      if (!isItemInDateRange(fromItem, rangeStart, rangeEnd)
+          || !isItemInDateRange(toItem, rangeStart, rangeEnd)) return;
       const fromPos = getArrowAnchorPos(arrow.from);
       const toPos = getArrowAnchorPos(arrow.to);
       if (!fromPos || !toPos) return;
